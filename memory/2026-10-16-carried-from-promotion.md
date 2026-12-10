@@ -12,6 +12,4 @@ What follows:
 - Reads that filter `CarriedFromPromotionId == null` (the employee's own list in `EmployeeActivitiesService`) also hide adopted activities from the employee.
 - To exclude clones, check the status: clones are never `SelfReported` or `Planned`. Don't block write paths on the flag; that blocks adopted activities by mistake.
 - If a write turns an adopted activity back into an editable one (reject → Planned), clear the flag.
-- `DeleteForDeletedPromotionAsync` deletes rows with the flag set, so deleting a promotion also deletes the activities it adopted. Ask the PO whether that's wanted.
-
-Found on 2026-10-16: the run that followed the "exclude carry-over clones" comments refused to reject an adopted activity; the run that cleared the flag was right.
+- `DeleteForDeletedPromotionAsync` deletes rows with the flag set, so deleting a promotion also deletes the activities it adopted. Open question for the PO: is that wanted?

@@ -52,7 +52,7 @@ npm test                          # Angular @angular/build:unit-test runner — 
 
 A husky `pre-commit` hook runs `lint-staged` (prettier + `eslint --fix` on staged files).
 
-There is no backend test project. There are no frontend tests yet.
+Backend integration tests live in `LeoHR.Server.IntegrationTests` (`dotnet test LeoHR.Server.IntegrationTests -p:ShouldRunNpmInstall=false`; starts its own Postgres via Testcontainers, or uses `LEOHR_TEST_CONNECTION_STRING`). There are no frontend tests yet.
 
 ## Big-picture architecture
 
@@ -116,7 +116,7 @@ and `LeoHR.Server/README.md`.
 `develop` → build + deploy to Test (automatic). `master` → build + deploy to Production (manual gate).
 `dotnet publish` runs the Angular build itself (via the `.esproj` project reference) and emits the SPA into
 `wwwroot/`, so a single ASP.NET process serves both the SPA and `/api`, reverse-proxied by Nginx on EC2.
-CI fails the build on `dotnet format --verify-no-changes`.
+CI fails the build on `dotnet format --verify-no-changes`, and an `integration-test` job runs the backend integration tests on every MR and on `develop`.
 
 ---
 

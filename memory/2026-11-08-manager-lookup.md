@@ -1,12 +1,14 @@
-# Manager emails: who gets resolved
+# Managers are found by Employee API id, not by name
 
-2026-11-08 · dev-a
+2026-11-08 · dev-a, dev-c (merged from the 11-05 and 11-08 notes) · IPR-4126
 
-Since IPR-4126, `EmailService` finds the HR manager and the project manager by id: `IEmployeeLookup.GetByIdAsync(employee.HrManagerId / ManagerId)`.
+The Employee API returns `managerId` and `hrManagerId`. It matches the manager's name to an employee itself, and leaves the id empty when the name is ambiguous, so LeoHR has no "exactly one match" check of its own. LeoHR works with ids only:
 
-- `GetByIdAsync` reads the full Employee API list, which includes former employees, so a manager who has left still resolves and still gets the email. History screens need leavers, so don't filter on `Active` inside the lookup; a caller that must skip leavers checks `Active` itself.
-- `GetEmailsByFullNamesAsync` and `FindSingleEmailByName` are gone.
-- Namesakes: the Employee API leaves the manager id empty when the name is ambiguous, so LeoHR no longer has its own "exactly one match" check.
-- An unresolved role is dropped with a warning (`Email {TemplateId} for employee {EmployeeId} is sent without {Role}`). If no To recipient is left, the send fails with 400.
+- `ManagerId` / `HrManagerId` go `EmployeeJson` → `ApiEmployee` → `EmployeeRef`.
+- `EmailService` resolves the HR manager and the project manager with `IEmployeeLookup.GetByIdAsync`, which returns **active people only** (`EmployeeLookup.GetByIdAsync` returns null for a leaver).
+- An unresolved role (no id, or a manager who has left) is dropped with a warning (`Email {TemplateId} for employee {EmployeeId} is sent without {Role}`). If no To recipient is left, the send fails with 400.
+- The name lookups `GetEmailsByFullNamesAsync`, `GetActiveByFullNameAsync` and `FindSingleEmailByName` are removed. Names are kept only for display, filters and the promotion's `HrManager` snapshot.
 
 Why: with name matching, a renamed manager or a namesake made emails go out without them.
+
+Known gap: a renamed manager is still missed, because the HR spreadsheet keeps the old name. Accepted for now.
