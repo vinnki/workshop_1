@@ -127,6 +127,6 @@ public record ApplyRecheckResultDto(int AssignedCount);
 internal sealed record OnboardingTypeInfo(string Name, bool IsArchived);
 
 /// <remarks><c>Today</c> is HR's local date; the server runs in UTC.</remarks>
-public record StartingSoonFilterModel([property: BindRequired] DateOnly Today) : BaseFilterModel;
+public record StartingSoonFilterModel([BindRequired] DateOnly Today) : BaseFilterModel;
 
 public record StartingSoonFlowDto(int Id, string FullName, DateTime StartDate, string? ResponsiblePersonName);
