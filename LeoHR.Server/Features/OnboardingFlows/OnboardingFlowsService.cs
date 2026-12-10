@@ -26,6 +26,7 @@ public class OnboardingFlowsService(
     private const string ResourceName = "Onboarding flow";
     private const string TaskResourceName = OnboardingTaskQueries.TaskResourceName;
     private const int StartDateWindowYears = 1;
+    private const int StartingSoonDays = 7;
     private const string StartDateOutOfRangeMessage = "Start date must be within one year of today.";
 
     private readonly OnboardingFlowData data = new(db, employeeLookup, employeeApi, logger);
@@ -44,6 +45,34 @@ public class OnboardingFlowsService(
         FlowWarningContext warningContext = await data.LoadWarningContext();
         HashSet<int> tasksWithFields = await data.ResolveTaskIdsWithFields(flows);
         return [.. flows.Select(f => OnboardingFlowMapper.MapToDto(f, names, warningContext, types, tasksWithFields))];
+    }
+
+    public async Task<PagedResult<StartingSoonFlowDto>> GetStartingSoon(StartingSoonFilterModel filter)
+    {
+        DateOnly to = filter.Today.AddDays(StartingSoonDays);
+        IQueryable<OnboardingFlowEntity> query = db.OnboardingFlows
+            .AsNoTracking()
+            .Where(f => f.StartDate >= filter.Today && f.StartDate <= to);
+
+        int totalCount = await query.CountAsync();
+        IQueryable<OnboardingFlowEntity> ordered = query.OrderBy(f => f.StartDate).ThenBy(f => f.Id);
+        if (filter.PageSize is > 0)
+        {
+            int pageNumber = filter.PageNumber is > 0 ? filter.PageNumber.Value : 1;
+            ordered = ordered.Skip((pageNumber - 1) * filter.PageSize.Value).Take(filter.PageSize.Value);
+        }
+
+        List<OnboardingFlowEntity> flows = await ordered.ToListAsync();
+        Dictionary<string, string> names = await data.ResolveEmployeeNames(flows.Select(f => f.ResponsiblePersonId));
+        List<StartingSoonFlowDto> items =
+        [
+            .. flows.Select(f => new StartingSoonFlowDto(
+                f.Id,
+                f.FullName,
+                f.StartDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+                names.GetValueOrDefault(f.ResponsiblePersonId)))
+        ];
+        return new PagedResult<StartingSoonFlowDto>(items, totalCount);
     }
 
     public async Task<Result<OnboardingFlowDto>> GetById(int id)

@@ -12,6 +12,8 @@ public interface IOnboardingFlowsService
 {
     Task<List<OnboardingFlowDto>> GetAll();
 
+    Task<PagedResult<StartingSoonFlowDto>> GetStartingSoon(StartingSoonFilterModel filter);
+
     Task<Result<OnboardingFlowDto>> GetById(int id);
 
     Task<Result> ChangeResponsible(int id, ChangeResponsibleRequest request);
