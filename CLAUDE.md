@@ -90,10 +90,6 @@ One folder per feature under `Features/`, one service per feature (methods, not 
 controllers, DTO validation via `DataAnnotations`. Slices never reference each other — see rule 3 below
 and `LeoHR.Server/README.md`.
 
-> The server README's section 11 ("throw domain-meaningful exceptions") is outdated. The codebase uses the
-> **FluentResults** Results pattern (rule 6 below): services return `Result`/`Result<T>`, controllers call
-> `.ToActionResult()` from `Shared/Extensions/ResultExtensions.cs`.
-
 ### Frontend structure
 
 - **NgModule-based**, not standalone (`angular.json` schematics set `standalone: false`; components declare

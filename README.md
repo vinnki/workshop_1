@@ -74,16 +74,24 @@ that promotion's `LevelStartDate` and on or before its reference date
 promotion precisely so a later promotion advancing the "level start" can't retroactively drop
 activities out of an earlier one.
 
-### Carry-over clones
+### Carried activities
 
-When a promotion closes successfully with more approved points than required, the surplus is carried
-onto the next promotion as **cloned** `EmployeeActivity` rows with `CarriedFromPromotionId` set.
-These are per-promotion accounting artefacts, not activities the employee owns:
+`EmployeeActivityEntity.CarriedFromPromotionId` is set by two writers, and both show under "carried" on the
+promotion page:
 
-- They are excluded everywhere an employee's own activities are listed or edited — the filter is
-  `CarriedFromPromotionId == null` (see `EmployeeActivitiesService`).
-- Deleting a promotion deletes its clones, so the `ON DELETE SET NULL` foreign key can't strip
-  `CarriedFromPromotionId` and turn them back into standalone activities.
+- **Carry-over clone.** When a promotion closes with more approved points than required, the surplus is
+  copied onto the next promotion as a new, always `Approved` row.
+- **Adopted pending activity.** The employee's `SelfReported` activity is moved from the finished promotion
+  to the new one, and the flag is set too.
+
+Consequences:
+
+- The employee's own list (`EmployeeActivitiesService`) filters `CarriedFromPromotionId == null`, so it hides
+  adopted activities as well as clones.
+- To tell clones apart, check the status (clones are never `SelfReported` or `Planned`); don't block writes on
+  the flag. A write that makes an adopted activity editable again (reject → `Planned`) clears the flag.
+- Deleting a promotion deletes every row with the flag set, so the `ON DELETE SET NULL` foreign key can't
+  strip it. That also deletes the activities the promotion adopted (open question for the PO).
 
 ## Prerequisites
 
@@ -173,6 +181,13 @@ Visual Studio will:
     npm start
 
 Then open `https://localhost:5002` in the browser.
+
+## Tests
+
+    dotnet test LeoHR.Server.IntegrationTests -p:ShouldRunNpmInstall=false
+
+The backend integration tests start their own PostgreSQL with Testcontainers (Docker must be running), or use
+the database in `LEOHR_TEST_CONNECTION_STRING` when it is set (as in CI). There are no frontend tests yet.
 
 ## Environment summary
 
